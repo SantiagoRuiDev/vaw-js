@@ -1,5 +1,5 @@
-import type { VNode } from "../types/vnode";
-import { mount } from "./render";
+import { TEXT_NODE, type VNode } from "../types/vnode";
+import { mount, unmount } from "./render";
 
 /**
  * Compare nodes, update their props and childrens.
@@ -16,10 +16,18 @@ export function patch(n1: VNode, n2: VNode) {
     parent?.removeChild(el);
     mount(n2, parent as HTMLElement);
   } else {
+    const type = (n2.type = n1.type);
+    if(type === TEXT_NODE) {
+      if(n2.value && n2.value !== n1.value) {
+        el.nodeValue = n2.value.toString();
+      }
+      return;
+    }
+
     const oldProps = n1.props || {};
     const newProps = n2.props || {};
 
-    // Remove old props and add new ones.
+    // Set new props
     for (const key in newProps) {
       if (newProps[key] !== oldProps[key]) {
         if (key.startsWith("on")) {
@@ -27,7 +35,19 @@ export function patch(n1: VNode, n2: VNode) {
           el.removeEventListener(eventName, oldProps[key]);
           el.addEventListener(eventName, newProps[key]);
         } else {
-          el.setAttribute(key, newProps[key]);
+           el.setAttribute(key, newProps[key]);
+        }
+      }
+    }
+
+    // Remove old props
+    for (const key in oldProps) {
+      if(oldProps[key] !== newProps[key]) {
+        if(key.startsWith("on")) {
+          const eventname = key.slice(2).toLowerCase();
+          el.removeEventListener(eventname, oldProps[key]);
+        } else {
+          el.removeAttribute(key);
         }
       }
     }
@@ -35,16 +55,23 @@ export function patch(n1: VNode, n2: VNode) {
     const oldChildren = n1.children;
     const newChildren = n2.children;
 
-    if (typeof newChildren[0] === "string") {
-      if (newChildren[0] !== oldChildren[0]) {
-        el.textContent = newChildren[0]; 
+    const minLength = Math.min(oldChildren.length, newChildren.length)
+
+    // Patch childrens until minLength 
+    for (let i = 0; i < minLength; i++) {
+      patch(oldChildren[i], newChildren[i]);
+    }
+
+    if(newChildren.length > oldChildren.length) {
+      // If new childrens new to be mounted
+      for(const child of newChildren.slice(minLength)) {
+        mount(child, el);
       }
-    } else {
-      newChildren.forEach((child, i) => {
-        if (typeof child !== "string" && typeof oldChildren[i] !== "string") {
-          patch(oldChildren[i] as VNode, child as VNode);
-        }
-      });
+    } else if (newChildren.length < oldChildren.length) {
+      // If childrens have been removed unmount them
+      for(const child of oldChildren.slice(minLength)) {
+        unmount(child);
+      }
     }
 
     if(n2.onUpdated) n2.onUpdated();

@@ -1,4 +1,5 @@
 import type { VNode, VNodeChild, VNodeType } from "../types/vnode";
+import { normalizeChild } from "./normalize";
 
 /**
  * Create a virtual node object
@@ -18,7 +19,7 @@ export function h(
     return {
         type,
         props: otherProps || {},
-        children: children.flat() as (VNode | string)[],
+        children: children.flat().filter(c => c !== null && c !== false).map(normalizeChild),
         onMounted,
         onUnmounted,
         onUpdated

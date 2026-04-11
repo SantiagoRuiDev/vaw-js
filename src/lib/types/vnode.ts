@@ -1,14 +1,18 @@
-export type VNodeType = string | Function;
+export const TEXT_NODE = Symbol('TEXT_NODE');
+
+export type VNodeType = string | Function | typeof TEXT_NODE;
 
 export interface VNode {
     type: VNodeType;
     props: any;
-    children: (VNode | string)[];
+    value?: string | number;
+    children: VNode[];
     el?: HTMLElement;
     componentInstance?: any;
     onMounted?: () => void;
     onUnmounted?: () => void;
     onUpdated?: () => void;
+    // TODO: onFatherupdated()
 }
 
 export type VNodeChild = VNode | string | number | boolean | null | undefined;

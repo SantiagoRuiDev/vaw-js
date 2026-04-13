@@ -1,4 +1,15 @@
 import { TEXT_NODE, type VNode } from "../types/vnode";
+import { HTMLDataFieldType, HTMLInputType } from "../types/datafield";
+
+const BOOLEAN_INPUTS = new Set([HTMLInputType.Checkbox, HTMLInputType.Radio]);
+
+const CHANGE_EVENT_INPUTS = new Set([
+  HTMLInputType.Checkbox,
+  HTMLInputType.Radio,
+  HTMLInputType.Date,
+  HTMLInputType.File,
+  HTMLInputType.Color,
+]);
 
 export function mount(vnode: VNode, container: HTMLElement) {
   if (vnode.type === TEXT_NODE) {
@@ -14,8 +25,24 @@ export function mount(vnode: VNode, container: HTMLElement) {
   vnode.el = el;
 
   // Set the properties.
-  for (const key in vnode.props) {
-    if (key.startsWith("on")) {
+  for (const [key, value] of Object.entries(vnode.props)) {
+    // Data binding
+    if (
+      key === "model" &&
+      Object.values(HTMLDataFieldType).includes(vnode.type as HTMLDataFieldType)
+    ) {
+      const [obj, prop] = value as any;
+      if (vnode.type === HTMLDataFieldType.Input) {
+        mountInputElement(
+          el as HTMLInputElement,
+          vnode.props["type"],
+          obj,
+          prop,
+        );
+      } else {
+        mountDataHandlerElement(el, obj, prop);
+      }
+    } else if (key.startsWith("on")) {
       // Events
       el.addEventListener(key.slice(2).toLowerCase(), vnode.props[key]);
     } else {
@@ -32,23 +59,59 @@ export function mount(vnode: VNode, container: HTMLElement) {
   if (vnode.onMounted) vnode.onMounted();
 }
 
+export function unmount(vnode: VNode, isRoot = true) {
+  if (vnode.onUnmounted) vnode.onUnmounted();
 
-export function unmount (vnode: VNode, isRoot = true) {
-  if(vnode.onUnmounted) vnode.onUnmounted();
-
-  if(vnode.children.length > 0) {
-    for(const child of vnode.children) {
+  if (vnode.children.length > 0) {
+    for (const child of vnode.children) {
       unmount(child, false);
     }
   }
 
   // Remove tree if we are removing from a root node
-  if(isRoot && vnode.el) {
+  if (isRoot && vnode.el) {
     const parent = vnode.el.parentElement;
-    if(parent) {
+    if (parent) {
       parent.removeChild(vnode.el);
     }
   }
 
   vnode.el = undefined;
+}
+
+function mountInputElement(
+  el: HTMLInputElement,
+  type: string | null,
+  state: any,
+  key: string,
+) {
+  const inputType =
+    Object.values(HTMLInputType).find((it) => it === type) ||
+    HTMLInputType.Text;
+  // Default input type is text.
+  const isBinary = BOOLEAN_INPUTS.has(inputType);
+  const propToUpdate = isBinary ? "checked" : "value";
+  // Set the most optimal event possible.
+  const event = CHANGE_EVENT_INPUTS.has(inputType) ? "change" : "input";
+  propToUpdate === "checked"
+    ? (el.checked = state[key])
+    : (el.value = state[key]);
+  el.addEventListener(event, (e) => {
+    state[key] = (e.target as HTMLInputElement)[propToUpdate];
+  });
+}
+
+function mountDataHandlerElement(el: HTMLElement, state: any, key: string) {
+  // Set the most optimal event possible.
+  const event = HTMLDataFieldType.Select ? "change" : "input";
+  const target = el as
+    | HTMLSelectElement
+    | HTMLTextAreaElement;
+
+  target.value = state[key];
+  el.addEventListener(event, (e) => {
+    const eventTarget = e.target as HTMLSelectElement | HTMLTextAreaElement;
+    // TODO: Handle "multiple" attribute if select element.
+    state[key] = eventTarget.value;
+  });
 }

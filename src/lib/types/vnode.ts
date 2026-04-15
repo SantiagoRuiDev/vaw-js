@@ -12,7 +12,8 @@ export interface VNode {
     onMounted?: () => void;
     onUnmounted?: () => void;
     onUpdated?: () => void;
-    // TODO: onFatherupdated()
+    onBeforeMount?: () => void;
+    onBeforeUnmount?: () => void;
 }
 
 export type VNodeChild = VNode | string | number | boolean | null | undefined;

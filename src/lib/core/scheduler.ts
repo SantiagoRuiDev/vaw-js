@@ -1,4 +1,4 @@
-import type { SchedulerJob } from "../types/scheduler.interface";
+import type { SchedulerJob } from "../types/scheduler";
 
 const queue: Set<SchedulerJob> = new Set();
 let isFlushing = false;

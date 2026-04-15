@@ -12,8 +12,18 @@ export function patch(n1: VNode, n2: VNode) {
   // If node are different replace them.
   if (n1.type !== n2.type) {
     const parent = el.parentElement;
-    if(n1.onUnmounted) n1.onUnmounted();
+    // Prevent error avoding DOM removal via try-catch
+    try {
+      if(n1.onBeforeUnmount) n1.onBeforeUnmount();
+    } catch (ex) {
+      console.error("Error during onBeforeUnmount: " + ex)
+    }
     parent?.removeChild(el);
+    try {
+      if(n1.onUnmounted) n1.onUnmounted();
+    } catch (ex) {
+      console.error("Error during unUnmounted: " + ex);
+    }
     mount(n2, parent as HTMLElement);
   } else {
     const type = (n2.type = n1.type);

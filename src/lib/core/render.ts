@@ -12,6 +12,9 @@ const CHANGE_EVENT_INPUTS = new Set([
 ]);
 
 export function mount(vnode: VNode, container: HTMLElement) {
+  // Execute before load it into the real DOM
+  if (vnode.onBeforeMount) vnode.onBeforeMount();
+
   if (vnode.type === TEXT_NODE) {
     if (vnode.value !== undefined) {
       const textNode = document.createTextNode(vnode.value.toString());

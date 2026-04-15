@@ -13,6 +13,7 @@ import { patch } from "./core/patch";
 import { mount } from "./core/render";
 import { nextTick } from "./core/scheduler";
 import { createApp } from "./reactivity/app";
+import type { Component } from "./types/component";
 
 export {
     reactive,
@@ -21,5 +22,6 @@ export {
     patch,
     mount,
     nextTick,
-    watch
+    watch,
+    type Component
 }

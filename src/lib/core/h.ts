@@ -14,7 +14,7 @@ export function h(
     props: any = {},
     ...children: VNodeChild[]
 ): VNode {
-    const { onMounted, onUnmounted, onUpdated, ...otherProps } = props;
+    const { onMounted, onUnmounted, onUpdated, onBeforeMount, onBeforeUnmount, ...otherProps } = props;
 
     return {
         type,
@@ -22,6 +22,8 @@ export function h(
         children: children.flat().filter(c => c !== null && c !== false).map(normalizeChild),
         onMounted,
         onUnmounted,
-        onUpdated
+        onUpdated,
+        onBeforeMount,
+        onBeforeUnmount
     }
 }

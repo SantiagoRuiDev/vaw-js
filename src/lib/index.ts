@@ -14,6 +14,7 @@ import { mount } from "./core/render";
 import { nextTick } from "./core/scheduler";
 import { createApp } from "./reactivity/app";
 import type { Component } from "./types/component";
+import type { VNode } from "./types/vnode";
 
 export {
     reactive,
@@ -23,5 +24,6 @@ export {
     mount,
     nextTick,
     watch,
+    type VNode,
     type Component
 }

@@ -15,13 +15,22 @@ export function mount(vnode: VNode, container: HTMLElement) {
   // Execute before load it into the real DOM
   if (vnode.onBeforeMount) vnode.onBeforeMount();
 
-  if (vnode.type === TEXT_NODE) {
-    if (vnode.value !== undefined) {
-      const textNode = document.createTextNode(vnode.value.toString());
-      container.appendChild(textNode);
-      vnode.el = textNode as any;
-      return textNode;
-    }
+  if (vnode.type === TEXT_NODE || typeof vnode.type === 'symbol') {
+    const textValue = vnode.value?.toString() ?? "";
+    const textNode = document.createTextNode(textValue);
+    vnode.el = textNode as any;
+    container.appendChild(textNode);
+    return;
+  }
+
+  // function type means it is a component.
+  if (typeof vnode.type === "function") {
+    const subTree = (vnode.type as Function)(vnode.props); // Cast and execute the component
+    vnode.oldTree = subTree;
+    mount(subTree, container); // Recursive call
+    vnode.el = subTree.el;
+    if (vnode.onMounted) vnode.onMounted();
+    return;
   }
 
   const el = document.createElement(vnode.type as string);
@@ -65,6 +74,10 @@ export function mount(vnode: VNode, container: HTMLElement) {
 export function unmount(vnode: VNode, isRoot = true) {
   if (vnode.onUnmounted) vnode.onUnmounted();
 
+  if (vnode.oldTree) {
+    unmount(vnode.oldTree, false); // If it is a component, recursive call
+  }
+
   if (vnode.children.length > 0) {
     for (const child of vnode.children) {
       unmount(child, false);
@@ -107,9 +120,7 @@ function mountInputElement(
 function mountDataHandlerElement(el: HTMLElement, state: any, key: string) {
   // Set the most optimal event possible.
   const event = HTMLDataFieldType.Select ? "change" : "input";
-  const target = el as
-    | HTMLSelectElement
-    | HTMLTextAreaElement;
+  const target = el as HTMLSelectElement | HTMLTextAreaElement;
 
   target.value = state[key];
   el.addEventListener(event, (e) => {
